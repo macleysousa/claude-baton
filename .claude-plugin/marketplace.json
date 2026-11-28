@@ -1,5 +1,5 @@
 {
-  "name": "baton-local",
+  "name": "macleysousa",
   "owner": { "name": "local" },
   "plugins": [
     { "name": "baton", "source": "./", "description": "Resumo de passagem de bastão antes do cache expirar." }
