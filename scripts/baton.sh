@@ -55,6 +55,9 @@ case "${1:-}" in
       # o contexto sem desconto). Usa o resumo automático (ou gera por fora) e abre
       # uma conversa nova com o comando de carregar. A sessão antiga fica como está.
       case "$(jq -r '.prompt // empty' <<<"$input")" in "/$PLUGIN:pass"*) ;; *) exit 0 ;; esac
+      # Só onde dá para abrir uma conversa nova: app desktop e extensão do VS Code.
+      # Fora deles (CLI no terminal), o /baton:pass roda no próprio chat.
+      case "${CLAUDE_CODE_ENTRYPOINT:-}" in claude-desktop|claude-vscode) ;; *) exit 0 ;; esac
       tr=$(jq -r '.transcript_path // empty' <<<"$input"); cwd=$(jq -r '.cwd' <<<"$input")
       # Ociosidade = tempo desde a última resposta do assistente (o mtime do transcript
       # já foi atualizado pelo próprio prompt quando o hook roda).
@@ -74,7 +77,12 @@ case "${1:-}" in
       cmd="/$PLUGIN:load $(basename "$out" .md)"
       printf '%s' "$cmd" | pbcopy 2>/dev/null
       uri() { jq -rn --arg v "$1" '$v|@uri'; }
-      ${BATON_OPEN:-open} "claude://code/new?q=$(uri "$cmd")&folder=$(uri "$cwd")" >/dev/null 2>&1
+      if [ "$CLAUDE_CODE_ENTRYPOINT" = claude-vscode ]; then
+        link="vscode://anthropic.claude-code/open?prompt=$(uri "$cmd")"
+      else
+        link="claude://code/new?q=$(uri "$cmd")&folder=$(uri "$cwd")"
+      fi
+      ${BATON_OPEN:-open} "$link" >/dev/null 2>&1
       jq -n --arg r "Cache vencido: esta conversa não foi usada. Abri uma conversa nova com $cmd (também copiado). Resumo: $out" \
         '{decision: "block", reason: $r}'
       exit 0

@@ -80,9 +80,13 @@ comando antes de ele chegar ao modelo (nada é cobrado) e:
 
 1. usa o resumo automático dessa sessão, se já existir; senão, gera um por
    fora, com o modo configurado (`BATON_MODE`);
-2. abre uma conversa nova do Claude Code na mesma pasta com
-   `/baton:load <id>` já preenchido (e copia o comando);
+2. abre uma conversa nova com `/baton:load <id>` já preenchido (e copia o
+   comando): no app desktop, na mesma pasta; na extensão do VS Code, na
+   janela ativa do VS Code;
 3. deixa a conversa antiga como está, só com o aviso de que foi bloqueado.
+
+No CLI do terminal não há como abrir outra conversa, então o `/baton:pass`
+roda normalmente no próprio chat, mesmo com o cache vencido.
 
 ## Configuração
 
