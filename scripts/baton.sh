@@ -2,7 +2,8 @@
 # baton: gera um resumo de passagem de bastão LEAD segundos antes do cache
 # de prompt expirar por inatividade (TTL contado a partir do fim do último turno).
 #   arm     (Stop)              → agenda o disparo
-#   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
+#   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada.
+#                                 /baton:pass com cache vencido → resumo por fora + conversa nova
 #   fire <sid>                  → espera, confere se continua ociosa e gera o resumo
 #   save      (skill pass) → salva o resumo lido do stdin (projeto = pasta atual)
 #   load [id] (skill load) → imprime o resumo do id/caminho; sem id, lista os últimos
@@ -16,6 +17,7 @@ MODEL="${BATON_MODEL:-haiku}"    # só no modo transcript
 CLAUDE="${BATON_CLAUDE:-$(command -v claude || echo "$HOME/.local/bin/claude")}"
 DIR="${BATON_DIR:-$HOME/.claude/baton}"
 mkdir -p "$DIR/state"
+PLUGIN=$(jq -r .name "$(dirname "$0")/../.claude-plugin/plugin.json" 2>/dev/null || echo baton)
 
 PROMPT='Escreva um resumo de passagem de bastão desta sessão do Claude Code, para outra sessão continuar o trabalho sem perder contexto. Em Markdown, objetivo, com as seções: Objetivo; Decisões tomadas; Estado atual (feito / falta); Arquivos, comandos e caminhos relevantes; Problemas em aberto; Próximo passo. Não invente nada que não esteja no histórico.'
 
@@ -25,13 +27,58 @@ log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$DIR/baton.log"; }
 slug() { printf '%s' "$1" | tr -c 'A-Za-z0-9_-' '-'; }
 project_dir() { printf '%s' "$DIR/projects/$(printf '%s' "$1" | tr -c 'A-Za-z0-9_-' '-')"; }
 
+# Gera o resumo em $4 a partir da sessão $3 (transcript $1, pasta $2).
+summarize() {
+  if [ "$MODE" = resume ]; then
+    # Reaproveita o cache ainda quente (só acerta se modelo/system prompt/tools baterem).
+    (cd "$2" && BATON_CHILD=1 "$CLAUDE" -p --resume "$3" --fork-session "$PROMPT") > "$4"
+  else
+    jq -r 'select(.type=="user" or .type=="assistant")
+      | .message.content as $c
+      | (if ($c|type)=="string" then $c
+         else ([$c[]? | select(.type=="text") | .text] | join("\n")) end) as $t
+      | select($t != "") | "[\(.type)] \($t)"' "$1" \
+    | tail -c "${BATON_MAX_CHARS:-200000}" \
+    | BATON_CHILD=1 "$CLAUDE" -p --model "$MODEL" "$PROMPT" > "$4"
+  fi
+}
+
 case "${1:-}" in
   arm|disarm)
     input=$(cat)
     sid=$(jq -r '.session_id' <<<"$input")
     [ -n "$sid" ] && [ "$sid" != null ] || exit 0
     kill_pending "$sid"
-    if [ "$1" = disarm ]; then rm -f "$DIR/state/$sid"; exit 0; fi
+    if [ "$1" = disarm ]; then
+      rm -f "$DIR/state/$sid"
+      # /baton:pass com o cache já vencido: não manda nada ao modelo (reprocessaria todo
+      # o contexto sem desconto). Usa o resumo automático (ou gera por fora) e abre
+      # uma conversa nova com o comando de carregar. A sessão antiga fica como está.
+      case "$(jq -r '.prompt // empty' <<<"$input")" in "/$PLUGIN:pass"*) ;; *) exit 0 ;; esac
+      tr=$(jq -r '.transcript_path // empty' <<<"$input"); cwd=$(jq -r '.cwd' <<<"$input")
+      # Ociosidade = tempo desde a última resposta do assistente (o mtime do transcript
+      # já foi atualizado pelo próprio prompt quando o hook roda).
+      [ -f "$tr" ] || exit 0
+      last=$(jq -r 'select(.type=="assistant") | .timestamp // empty' "$tr" | tail -1 \
+        | jq -rR 'sub("\\.[0-9]+Z$";"Z") | fromdateiso8601' 2>/dev/null)
+      [ -n "$last" ] && [ $(( $(date +%s) - last )) -ge $((TTL - LEAD)) ] || exit 0
+      pdir=$(project_dir "$cwd"); mkdir -p "$pdir"
+      out=$(ls -t "$pdir"/*-"${sid:0:8}".md 2>/dev/null | head -1)
+      if [ -z "$out" ] || [ ! "$out" -nt "$tr" ]; then
+        out="$pdir/$(date +%Y%m%d-%H%M)-${sid:0:8}.md"
+        summarize "$tr" "$cwd" "$sid" "$out"
+        [ -s "$out" ] || { rm -f "$out"; exit 0; }   # falhou: segue o /baton:pass normal
+        log "gerado $sid $out"
+      fi
+      ln -sf "$out" "$DIR/latest.md"
+      cmd="/$PLUGIN:load $(basename "$out" .md)"
+      printf '%s' "$cmd" | pbcopy 2>/dev/null
+      uri() { jq -rn --arg v "$1" '$v|@uri'; }
+      ${BATON_OPEN:-open} "claude://code/new?q=$(uri "$cmd")&folder=$(uri "$cwd")" >/dev/null 2>&1
+      jq -n --arg r "Cache vencido: esta conversa não foi usada. Abri uma conversa nova com $cmd (também copiado). Resumo: $out" \
+        '{decision: "block", reason: $r}'
+      exit 0
+    fi
     jq -c '{transcript: .transcript_path, cwd: .cwd}' <<<"$input" > "$DIR/state/$sid"
     nohup "$0" fire "$sid" >/dev/null 2>&1 &
     ;;
@@ -45,18 +92,7 @@ case "${1:-}" in
     pdir=$(project_dir "$cwd"); mkdir -p "$pdir"
     out="$pdir/$(date +%Y%m%d-%H%M)-${sid:0:8}.md"
 
-    if [ "$MODE" = resume ]; then
-      # Reaproveita o cache ainda quente (só acerta se modelo/system prompt/tools baterem).
-      (cd "$cwd" && BATON_CHILD=1 "$CLAUDE" -p --resume "$sid" --fork-session "$PROMPT") > "$out"
-    else
-      jq -r 'select(.type=="user" or .type=="assistant")
-        | .message.content as $c
-        | (if ($c|type)=="string" then $c
-           else ([$c[]? | select(.type=="text") | .text] | join("\n")) end) as $t
-        | select($t != "") | "[\(.type)] \($t)"' "$tr" \
-      | tail -c "${BATON_MAX_CHARS:-200000}" \
-      | BATON_CHILD=1 "$CLAUDE" -p --model "$MODEL" "$PROMPT" > "$out"
-    fi
+    summarize "$tr" "$cwd" "$sid" "$out"
 
     if [ -s "$out" ]; then
       log "gerado $sid $out"

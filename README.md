@@ -12,7 +12,7 @@ e enxuta em vez de reaquecer a antiga.
 | Evento do Claude Code | Ação |
 |---|---|
 | `Stop` (fim de um turno) | Agenda um processo em segundo plano que dorme `TTL − LEAD` segundos |
-| `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada |
+| `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada. Se for `/baton:pass` com o cache vencido, gera por fora e abre uma conversa nova |
 
 Se o tempo passar sem nova mensagem, o plugin gera o resumo, salva em
 `~/.claude/baton/projects/<projeto>/<data>-<sessão>.md`, atualiza o atalho
@@ -71,6 +71,18 @@ Fluxo típico:
 3. Abra uma sessão nova e cole o comando.
 
 O `load` só apresenta o resumo; a sessão confirma com você antes de agir.
+
+### `/baton:pass` com o cache já vencido
+
+Se a sessão está parada há mais de `TTL − LEAD`, rodar `/baton:pass` nela
+reprocessaria todo o contexto sem desconto. Nesse caso o plugin intercepta o
+comando antes de ele chegar ao modelo (nada é cobrado) e:
+
+1. usa o resumo automático dessa sessão, se já existir; senão, gera um por
+   fora, com o modo configurado (`BATON_MODE`);
+2. abre uma conversa nova do Claude Code na mesma pasta com
+   `/baton:load <id>` já preenchido (e copia o comando);
+3. deixa a conversa antiga como está, só com o aviso de que foi bloqueado.
 
 ## Configuração
 
