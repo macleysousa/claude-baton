@@ -13,7 +13,6 @@ e enxuta em vez de reaquecer a antiga.
 |---|---|
 | `Stop` (fim de um turno) | Agenda um processo em segundo plano que dorme `TTL − LEAD` segundos |
 | `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada |
-| `SessionEnd` | Cancela o agendamento |
 
 Se o tempo passar sem nova mensagem, o plugin gera o resumo, salva em
 `~/.claude/baton/<projeto>-<data>-<sessão>.md`, atualiza o atalho
@@ -91,7 +90,7 @@ o padrão de 3600, o resumo sairia tarde demais.
 ```
 .claude-plugin/plugin.json       manifesto do plugin
 .claude-plugin/marketplace.json  marketplace local para instalação
-hooks/hooks.json                 liga Stop / UserPromptSubmit / SessionEnd ao script
+hooks/hooks.json                 liga Stop / UserPromptSubmit ao script
 scripts/baton.sh                 agenda, cancela e gera o resumo
 ```
 

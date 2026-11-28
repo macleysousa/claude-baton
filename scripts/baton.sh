@@ -2,8 +2,7 @@
 # claude-baton: gera um resumo de passagem de bastão LEAD segundos antes do cache
 # de prompt expirar por inatividade (TTL contado a partir do fim do último turno).
 #   arm     (Stop)              → agenda o disparo
-#   disarm  (UserPromptSubmit,  → cancela; a sessão voltou a ser usada
-#            SessionEnd)
+#   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
 #   fire <sid>                  → espera, confere se continua ociosa e gera o resumo
 set -u
 [ -n "${BATON_CHILD:-}" ] && exit 0   # o próprio `claude -p` do resumo não rearma
