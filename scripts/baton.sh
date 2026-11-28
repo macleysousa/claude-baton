@@ -5,6 +5,8 @@
 #   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
 #   fire <sid>                  → espera, confere se continua ociosa e gera o resumo
 #   inject  (SessionStart)      → entrega o resumo pendente do projeto a uma sessão nova
+#   save <cwd>   (skill pass)   → salva o resumo lido do stdin como pendente do projeto
+#   load <cwd> [arquivo] (skill load) → imprime o resumo pendente (ou o mais recente)
 set -u
 [ -n "${BATON_CHILD:-}" ] && exit 0   # o próprio `claude -p` do resumo não rearma
 
@@ -75,6 +77,26 @@ case "${1:-}" in
       printf 'Use como contexto para continuar o trabalho; confirme com o usuário antes de agir.\n\n'
       cat "$file"; } \
     | jq -Rs '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: .}}'
+    ;;
+
+  save)
+    pdir=$(project_dir "$2"); mkdir -p "$pdir"
+    out="$pdir/$(date +%Y%m%d-%H%M%S)-manual.md"
+    cat > "$out"
+    [ -s "$out" ] || { rm -f "$out"; echo "Resumo vazio; nada salvo." >&2; exit 1; }
+    ln -sf "$out" "$DIR/latest.md"; ln -sf "$out" "$pdir/pending.md"
+    echo "$out"
+    ;;
+
+  load)
+    pdir=$(project_dir "$2"); file="${3:-}"
+    if [ -z "$file" ] && [ -L "$pdir/pending.md" ]; then
+      file=$(readlink "$pdir/pending.md"); rm -f "$pdir/pending.md"
+    elif [ -z "$file" ]; then
+      file=$(ls -t "$pdir"/*.md 2>/dev/null | grep -v '/pending\.md$' | head -1)
+    fi
+    [ -n "$file" ] && [ -f "$file" ] || { echo "Nenhum resumo encontrado para este projeto." >&2; exit 1; }
+    printf 'Arquivo: %s\n\n' "$file"; cat "$file"
     ;;
 esac
 exit 0

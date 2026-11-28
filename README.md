@@ -52,9 +52,19 @@ Requisitos: macOS ou Linux, `bash`, `jq` e o CLI `claude` no `PATH`.
 Quando a notificação aparecer, abra uma sessão nova na mesma pasta do projeto.
 O resumo já entra no contexto; basta pedir para continuar.
 
-Para usar um resumo antigo ou de outro projeto, aponte o arquivo:
+### Skills manuais
 
-> Continue a partir de ~/.claude/baton/latest.md
+| Skill | O que faz |
+|---|---|
+| `/claude-baton:pass [observações]` | Gera **agora** o resumo desta sessão (escrito pelo próprio Claude, com o contexto completo) e o deixa pendente para a próxima sessão nova do projeto |
+| `/claude-baton:load [arquivo]` | Carrega o resumo pendente do projeto ou, se não houver, o mais recente. Com um caminho, carrega aquele arquivo |
+
+Use `pass` quando quiser trocar de sessão sem esperar o cache expirar, e `load`
+numa sessão retomada, com `BATON_INJECT=0` ou para trazer um resumo antigo.
+O `load` só apresenta o resumo; a sessão confirma com você antes de agir.
+
+Se um resumo automático for gerado depois de um `pass`, ele passa a ser o
+pendente do projeto, por ser o mais recente.
 
 ## Configuração
 
@@ -102,7 +112,9 @@ o padrão de 3600, o resumo sairia tarde demais.
 .claude-plugin/plugin.json       manifesto do plugin
 .claude-plugin/marketplace.json  marketplace local para instalação
 hooks/hooks.json                 liga Stop / UserPromptSubmit / SessionStart ao script
-scripts/baton.sh                 agenda, cancela, gera e injeta o resumo
+scripts/baton.sh                 agenda, cancela, gera, salva, carrega e injeta o resumo
+skills/pass/SKILL.md             skill para passar o bastão manualmente
+skills/load/SKILL.md             skill para carregar o resumo
 ```
 
 ## Licença
