@@ -8,7 +8,9 @@ argument-hint: "[observações para incluir no resumo]"
 
 Escreva um resumo de passagem de bastão **desta sessão**, para outra sessão continuar
 o trabalho sem perder contexto. Use só o que está no histórico; não invente nada.
-Se não houver trabalho a resumir, diga isso e não salve nada.
+Contexto, decisões e estado que o usuário contou na conversa contam como histórico,
+mesmo que nada tenha sido executado. Só deixe de salvar se a conversa não tiver
+nenhuma informação sobre o trabalho.
 
 Em Markdown, objetivo, com estas seções:
 
