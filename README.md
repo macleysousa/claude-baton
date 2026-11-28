@@ -34,21 +34,21 @@ arquivos e comandos relevantes, problemas em aberto e próximo passo.
 
 ```bash
 claude plugin marketplace add macleysousa/claude-baton
-claude plugin install baton@macleysousa
+claude plugin install baton@claude-baton
 ```
 
 Para testar a partir de um clone local:
 
 ```bash
 claude plugin marketplace add /caminho/para/claude-baton
-claude plugin install baton@macleysousa
+claude plugin install baton@claude-baton
 ```
 
 ## Atualização
 
 ```bash
-claude plugin marketplace update macleysousa
-claude plugin update baton@macleysousa
+claude plugin marketplace update claude-baton
+claude plugin update baton@claude-baton
 ```
 
 Depois, reinicie o Claude Code (ou recarregue a janela da IDE) para aplicar.
