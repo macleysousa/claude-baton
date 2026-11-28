@@ -21,9 +21,13 @@ para o projeto, atualiza o atalho global `~/.claude/baton/latest.md` e mostra
 uma notificação do macOS.
 
 A próxima sessão nova aberta **no mesmo projeto** (mesma pasta) recebe o resumo
-automaticamente como contexto. A entrega acontece uma vez só: depois disso o
-resumo deixa de estar pendente, mas o arquivo continua salvo. Sessões retomadas
-(`--resume`/`--continue`) não recebem a injeção.
+automaticamente como contexto. O resumo só deixa de estar pendente quando essa
+sessão envia a primeira mensagem; sessões abertas e fechadas sem uso (por exemplo,
+processos rápidos de extensões de IDE) não o consomem. O arquivo continua salvo.
+Sessões retomadas (`--resume`/`--continue`) não recebem a injeção.
+
+Cada resumo salvo, gerado, injetado e entregue fica registrado em
+`~/.claude/baton/baton.log`.
 
 O processo roda fora do Claude Code (`nohup`), então dispara mesmo que você
 feche o app.

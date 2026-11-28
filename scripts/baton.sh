@@ -2,7 +2,8 @@
 # baton: gera um resumo de passagem de bastão LEAD segundos antes do cache
 # de prompt expirar por inatividade (TTL contado a partir do fim do último turno).
 #   arm     (Stop)              → agenda o disparo
-#   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
+#   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada. Se ela recebeu
+#                                 um resumo no início, marca o resumo como entregue
 #   fire <sid>                  → espera, confere se continua ociosa e gera o resumo
 #   inject  (SessionStart)      → entrega o resumo pendente do projeto a uma sessão nova
 #   save <cwd>   (skill pass)   → salva o resumo lido do stdin como pendente do projeto
@@ -22,6 +23,7 @@ PROMPT='Escreva um resumo de passagem de bastão desta sessão do Claude Code, p
 
 kill_pending() { pkill -f "baton.sh fire $1" 2>/dev/null; }
 # Pasta do projeto: o cwd inteiro vira um nome (/Users/x/app → -Users-x-app).
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$DIR/baton.log"; }
 project_dir() { printf '%s' "$DIR/projects/$(printf '%s' "$1" | tr -c 'A-Za-z0-9_-' '-')"; }
 
 case "${1:-}" in
@@ -30,7 +32,16 @@ case "${1:-}" in
     sid=$(jq -r '.session_id' <<<"$input")
     [ -n "$sid" ] && [ "$sid" != null ] || exit 0
     kill_pending "$sid"
-    if [ "$1" = disarm ]; then rm -f "$DIR/state/$sid"; exit 0; fi
+    if [ "$1" = disarm ]; then
+      rm -f "$DIR/state/$sid"
+      rec="$DIR/state/inject-$sid"
+      if [ -f "$rec" ]; then   # primeira mensagem de uma sessão que recebeu o resumo
+        pending="$(project_dir "$(jq -r '.cwd' <<<"$input")")/pending.md"
+        [ "$(readlink "$pending")" = "$(cat "$rec")" ] && rm -f "$pending" && log "entregue $sid $(cat "$rec")"
+        rm -f "$rec"
+      fi
+      exit 0
+    fi
     jq -c '{transcript: .transcript_path, cwd: .cwd}' <<<"$input" > "$DIR/state/$sid"
     nohup "$0" fire "$sid" >/dev/null 2>&1 &
     ;;
@@ -58,6 +69,7 @@ case "${1:-}" in
     fi
 
     if [ -s "$out" ]; then
+      log "gerado $sid $out"
       ln -sf "$out" "$DIR/latest.md"
       ln -sf "$out" "$pdir/pending.md"   # consumido pela próxima sessão nova do projeto
       osascript -e "display notification \"Resumo pronto: $(basename "$out")\" with title \"baton\"" 2>/dev/null
@@ -72,7 +84,12 @@ case "${1:-}" in
     case "$(jq -r '.source' <<<"$input")" in startup|clear) ;; *) exit 0 ;; esac
     pending="$(project_dir "$(jq -r '.cwd' <<<"$input")")/pending.md"
     [ -f "$pending" ] || exit 0
-    file=$(readlink "$pending"); rm -f "$pending"   # entrega uma vez só
+    # Só marca como entregue na primeira mensagem (disarm): processos que abrem e
+    # fecham sem uso (ex.: extensões de IDE) não consomem o resumo.
+    sid=$(jq -r '.session_id' <<<"$input"); file=$(readlink "$pending")
+    find "$DIR/state" -name 'inject-*' -mtime +1 -delete 2>/dev/null
+    printf '%s' "$file" > "$DIR/state/inject-$sid"
+    log "injetado $sid $file"
     { printf 'Resumo de passagem de bastão da sessão anterior deste projeto (%s).\n' "$file"
       printf 'Use como contexto para continuar o trabalho; confirme com o usuário antes de agir.\n\n'
       cat "$file"; } \
@@ -85,6 +102,7 @@ case "${1:-}" in
     cat > "$out"
     [ -s "$out" ] || { rm -f "$out"; echo "Resumo vazio; nada salvo." >&2; exit 1; }
     ln -sf "$out" "$DIR/latest.md"; ln -sf "$out" "$pdir/pending.md"
+    log "salvo $out"
     echo "$out"
     ;;
 
