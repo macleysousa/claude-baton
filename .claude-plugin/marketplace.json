@@ -1,0 +1,7 @@
+{
+  "name": "claude-baton-local",
+  "owner": { "name": "local" },
+  "plugins": [
+    { "name": "claude-baton", "source": "./", "description": "Resumo de passagem de bastão antes do cache expirar." }
+  ]
+}

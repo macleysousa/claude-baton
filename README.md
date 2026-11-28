@@ -1,0 +1,100 @@
+# claude-baton
+
+Plugin do Claude Code que gera um **resumo de passagem de bastão** da sessão
+~1 minuto antes do cache de prompt expirar por inatividade.
+
+Sessões longas ficam caras quando o cache esfria: o próximo turno reprocessa todo
+o contexto sem desconto. Com o resumo pronto, você pode continuar numa sessão nova
+e enxuta em vez de reaquecer a antiga.
+
+## Como funciona
+
+| Evento do Claude Code | Ação |
+|---|---|
+| `Stop` (fim de um turno) | Agenda um processo em segundo plano que dorme `TTL − LEAD` segundos |
+| `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada |
+| `SessionEnd` | Cancela o agendamento |
+
+Se o tempo passar sem nova mensagem, o plugin gera o resumo, salva em
+`~/.claude/baton/<projeto>-<data>-<sessão>.md`, atualiza o atalho
+`~/.claude/baton/latest.md` e mostra uma notificação do macOS.
+
+O processo roda fora do Claude Code (`nohup`), então dispara mesmo que você
+feche o app.
+
+O resumo traz: objetivo, decisões tomadas, estado atual (feito / falta),
+arquivos e comandos relevantes, problemas em aberto e próximo passo.
+
+## Instalação
+
+```bash
+claude plugin marketplace add macleysousa/claude-baton
+claude plugin install claude-baton@claude-baton-local
+```
+
+Para testar a partir de um clone local:
+
+```bash
+claude plugin marketplace add /caminho/para/claude-baton
+claude plugin install claude-baton@claude-baton-local
+```
+
+Requisitos: macOS ou Linux, `bash`, `jq` e o CLI `claude` no `PATH`.
+
+## Uso
+
+Quando a notificação aparecer, abra uma sessão nova e peça:
+
+> Continue a partir de ~/.claude/baton/latest.md
+
+## Configuração
+
+Variáveis de ambiente (defina no shell ou em `env` do `settings.json` do Claude Code):
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `BATON_TTL` | `3600` | TTL do cache em segundos. Use `300` se o seu cache for de 5 min |
+| `BATON_LEAD` | `60` | Antecedência, em segundos, em relação à expiração |
+| `BATON_MODE` | `transcript` | `transcript` ou `resume` (veja abaixo) |
+| `BATON_MODEL` | `haiku` | Modelo do resumo no modo `transcript` |
+| `BATON_MAX_CHARS` | `200000` | Quantos caracteres finais do histórico enviar no modo `transcript` |
+| `BATON_DIR` | `~/.claude/baton` | Onde salvar os resumos |
+| `BATON_CLAUDE` | `claude` do `PATH` | Caminho do binário `claude` |
+
+### Modos
+
+- **`transcript`** (padrão): extrai o texto do histórico da sessão (`.jsonl`) e
+  resume com um modelo barato. Custo previsível. Aqui o horário só serve para
+  detectar que a sessão ficou ociosa; não há aproveitamento de cache.
+- **`resume`**: roda `claude -p --resume <sessão> --fork-session` com o cache
+  ainda quente. Só aproveita o cache se modelo, system prompt e ferramentas
+  forem os mesmos da sessão original. Se não forem, você paga o contexto
+  inteiro no modelo da sessão.
+
+### Qual é o meu TTL?
+
+O TTL do cache depende do plano e da configuração e já mudou ao longo do tempo
+(5 min ou 1 h). Confira o seu antes de ajustar `BATON_TTL`: com TTL de 5 min e
+o padrão de 3600, o resumo sairia tarde demais.
+
+## Limitações
+
+- O Claude Code não tem um evento nativo de inatividade; o timer é do plugin.
+- O tempo é contado a partir do fim do turno (`Stop`), que é muito próximo da
+  última requisição à API, mas não idêntico.
+- O resumo do modo `transcript` usa só o texto das mensagens; saídas de
+  ferramentas ficam de fora.
+- A notificação usa `osascript` e só aparece no macOS.
+
+## Estrutura
+
+```
+.claude-plugin/plugin.json       manifesto do plugin
+.claude-plugin/marketplace.json  marketplace local para instalação
+hooks/hooks.json                 liga Stop / UserPromptSubmit / SessionEnd ao script
+scripts/baton.sh                 agenda, cancela e gera o resumo
+```
+
+## Licença
+
+MIT
