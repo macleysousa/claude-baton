@@ -64,9 +64,8 @@ case "${1:-}" in
       cmd="/baton:load $(basename "$out" .md)"
       printf '%s' "$cmd" | pbcopy 2>/dev/null
       # Notificação do osascript abre o Editor de Scripts ao clicar; terminal-notifier abre o Claude.
-      if command -v terminal-notifier >/dev/null; then
-        terminal-notifier -title "baton: resumo pronto" -message "Copiado: $cmd" -activate com.anthropic.claudefordesktop >/dev/null 2>&1
-      else
+      tn=$(command -v terminal-notifier || ls /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier 2>/dev/null | head -1)
+      if [ -z "$tn" ] || ! "$tn" -title "baton: resumo pronto" -message "Copiado: $cmd" -activate com.anthropic.claudefordesktop >/dev/null 2>&1; then
         osascript -e "display notification \"Copiado: $cmd\" with title \"baton: resumo pronto\"" 2>/dev/null
       fi
     else

@@ -1,5 +1,5 @@
 {
   "name": "baton",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Gera um resumo de passagem de bastão ~1 min antes do cache de prompt expirar por inatividade."
 }
