@@ -1,6 +1,6 @@
 ---
 name: pass
-description: Gera agora o resumo de passagem de bastão desta sessão e o deixa pendente para a próxima sessão nova do projeto. Use quando o usuário pedir para passar o bastão, fazer handoff ou salvar o contexto para continuar em outra sessão.
+description: Gera agora o resumo de passagem de bastão desta sessão e mostra o comando para carregá-lo numa sessão nova. Use quando o usuário pedir para passar o bastão, fazer handoff ou salvar o contexto para continuar em outra sessão.
 argument-hint: "[observações para incluir no resumo]"
 ---
 
@@ -8,10 +8,11 @@ argument-hint: "[observações para incluir no resumo]"
 
 Escreva um resumo de passagem de bastão **desta sessão**, para outra sessão continuar
 o trabalho sem perder contexto. Use só o que está no histórico; não invente nada.
+Se não houver trabalho a resumir, diga isso e não salve nada.
 
 Em Markdown, objetivo, com estas seções:
 
-1. `## Objetivo`
+1. `## Objetivo` (uma linha; ela aparece na lista do `/baton:load`)
 2. `## Decisões tomadas` (inclua alternativas descartadas e o motivo)
 3. `## Estado atual` (feito / falta)
 4. `## Arquivos, comandos e caminhos relevantes`
@@ -30,7 +31,13 @@ bash "<diretório base desta skill>/../../scripts/baton.sh" save "$PWD" <<'BATON
 BATON_EOF
 ```
 
-O script imprime o caminho do arquivo salvo. Responda ao usuário em uma ou duas
-frases: onde o resumo ficou e que a próxima sessão nova aberta nesta pasta vai
-recebê-lo automaticamente (ou que ele pode usar a skill `load` do baton).
-Não repita o resumo inteiro na resposta.
+O script imprime o caminho do arquivo e o comando para carregar. Responda ao
+usuário só com isto (sem repetir o resumo):
+
+- Onde o resumo foi salvo.
+- O comando para carregar numa sessão nova, num bloco de código próprio para
+  ser copiado, por exemplo:
+
+  ```
+  /baton:load 20261128-105632-manual
+  ```
