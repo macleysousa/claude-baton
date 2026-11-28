@@ -4,6 +4,7 @@
 #   arm     (Stop)              → agenda o disparo
 #   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
 #   fire <sid>                  → espera, confere se continua ociosa e gera o resumo
+#   inject  (SessionStart)      → entrega o resumo pendente do projeto a uma sessão nova
 set -u
 [ -n "${BATON_CHILD:-}" ] && exit 0   # o próprio `claude -p` do resumo não rearma
 
@@ -18,6 +19,8 @@ mkdir -p "$DIR/state"
 PROMPT='Escreva um resumo de passagem de bastão desta sessão do Claude Code, para outra sessão continuar o trabalho sem perder contexto. Em Markdown, objetivo, com as seções: Objetivo; Decisões tomadas; Estado atual (feito / falta); Arquivos, comandos e caminhos relevantes; Problemas em aberto; Próximo passo. Não invente nada que não esteja no histórico.'
 
 kill_pending() { pkill -f "baton.sh fire $1" 2>/dev/null; }
+# Pasta do projeto: o cwd inteiro vira um nome (/Users/x/app → -Users-x-app).
+project_dir() { printf '%s' "$DIR/projects/$(printf '%s' "$1" | tr -c 'A-Za-z0-9_-' '-')"; }
 
 case "${1:-}" in
   arm|disarm)
@@ -36,7 +39,8 @@ case "${1:-}" in
     [ -f "$st" ] || exit 0
     tr=$(jq -r '.transcript' "$st"); cwd=$(jq -r '.cwd' "$st")
     rm -f "$st"
-    out="$DIR/$(basename "$cwd")-$(date +%Y%m%d-%H%M)-${sid:0:8}.md"
+    pdir=$(project_dir "$cwd"); mkdir -p "$pdir"
+    out="$pdir/$(date +%Y%m%d-%H%M)-${sid:0:8}.md"
 
     if [ "$MODE" = resume ]; then
       # Reaproveita o cache ainda quente (só acerta se modelo/system prompt/tools baterem).
@@ -53,10 +57,24 @@ case "${1:-}" in
 
     if [ -s "$out" ]; then
       ln -sf "$out" "$DIR/latest.md"
+      ln -sf "$out" "$pdir/pending.md"   # consumido pela próxima sessão nova do projeto
       osascript -e "display notification \"Resumo pronto: $(basename "$out")\" with title \"claude-baton\"" 2>/dev/null
     else
       rm -f "$out"
     fi
+    ;;
+
+  inject)
+    [ "${BATON_INJECT:-1}" = 0 ] && exit 0
+    input=$(cat)
+    case "$(jq -r '.source' <<<"$input")" in startup|clear) ;; *) exit 0 ;; esac
+    pending="$(project_dir "$(jq -r '.cwd' <<<"$input")")/pending.md"
+    [ -f "$pending" ] || exit 0
+    file=$(readlink "$pending"); rm -f "$pending"   # entrega uma vez só
+    { printf 'Resumo de passagem de bastão da sessão anterior deste projeto (%s).\n' "$file"
+      printf 'Use como contexto para continuar o trabalho; confirme com o usuário antes de agir.\n\n'
+      cat "$file"; } \
+    | jq -Rs '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: .}}'
     ;;
 esac
 exit 0

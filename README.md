@@ -13,10 +13,17 @@ e enxuta em vez de reaquecer a antiga.
 |---|---|
 | `Stop` (fim de um turno) | Agenda um processo em segundo plano que dorme `TTL − LEAD` segundos |
 | `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada |
+| `SessionStart` (sessão nova ou `/clear`) | Injeta o resumo pendente do projeto como contexto |
 
 Se o tempo passar sem nova mensagem, o plugin gera o resumo, salva em
-`~/.claude/baton/<projeto>-<data>-<sessão>.md`, atualiza o atalho
-`~/.claude/baton/latest.md` e mostra uma notificação do macOS.
+`~/.claude/baton/projects/<projeto>/<data>-<sessão>.md`, marca como pendente
+para o projeto, atualiza o atalho global `~/.claude/baton/latest.md` e mostra
+uma notificação do macOS.
+
+A próxima sessão nova aberta **no mesmo projeto** (mesma pasta) recebe o resumo
+automaticamente como contexto. A entrega acontece uma vez só: depois disso o
+resumo deixa de estar pendente, mas o arquivo continua salvo. Sessões retomadas
+(`--resume`/`--continue`) não recebem a injeção.
 
 O processo roda fora do Claude Code (`nohup`), então dispara mesmo que você
 feche o app.
@@ -42,7 +49,10 @@ Requisitos: macOS ou Linux, `bash`, `jq` e o CLI `claude` no `PATH`.
 
 ## Uso
 
-Quando a notificação aparecer, abra uma sessão nova e peça:
+Quando a notificação aparecer, abra uma sessão nova na mesma pasta do projeto.
+O resumo já entra no contexto; basta pedir para continuar.
+
+Para usar um resumo antigo ou de outro projeto, aponte o arquivo:
 
 > Continue a partir de ~/.claude/baton/latest.md
 
@@ -58,6 +68,7 @@ Variáveis de ambiente (defina no shell ou em `env` do `settings.json` do Claude
 | `BATON_MODEL` | `haiku` | Modelo do resumo no modo `transcript` |
 | `BATON_MAX_CHARS` | `200000` | Quantos caracteres finais do histórico enviar no modo `transcript` |
 | `BATON_DIR` | `~/.claude/baton` | Onde salvar os resumos |
+| `BATON_INJECT` | `1` | `0` desliga a injeção automática no início da sessão |
 | `BATON_CLAUDE` | `claude` do `PATH` | Caminho do binário `claude` |
 
 ### Modos
