@@ -12,7 +12,7 @@ e enxuta em vez de reaquecer a antiga.
 | Evento do Claude Code | Ação |
 |---|---|
 | `Stop` (fim de um turno) | Agenda um processo em segundo plano que dorme `TTL − LEAD` segundos |
-| `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada. Se for `/baton:pass` com o cache vencido, gera por fora e abre uma conversa nova |
+| `UserPromptSubmit` | Cancela o agendamento — a sessão voltou a ser usada. Se for `/baton:pass` com o cache vencido, gera por fora e responde com o comando de load |
 
 Se o tempo passar sem nova mensagem, o plugin gera o resumo, salva em
 `~/.claude/baton/projects/<projeto>/<data>-<sessão>.md`, atualiza o atalho
@@ -80,13 +80,9 @@ comando antes de ele chegar ao modelo (nada é cobrado) e:
 
 1. usa o resumo automático dessa sessão, se já existir; senão, gera um por
    fora, com o modo configurado (`BATON_MODE`);
-2. abre uma conversa nova com `/baton:load <id>` já preenchido (e copia o
-   comando): no app desktop, na mesma pasta; na extensão do VS Code, na
-   janela ativa do VS Code;
+2. responde com o comando `/baton:load <id>` numa linha própria (e copia
+   para a área de transferência), para você colar numa conversa nova;
 3. deixa a conversa antiga como está, só com o aviso de que foi bloqueado.
-
-No CLI do terminal não há como abrir outra conversa, então o `/baton:pass`
-roda normalmente no próprio chat, mesmo com o cache vencido.
 
 ## Configuração
 

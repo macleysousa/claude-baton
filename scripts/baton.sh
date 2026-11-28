@@ -52,12 +52,9 @@ case "${1:-}" in
     if [ "$1" = disarm ]; then
       rm -f "$DIR/state/$sid"
       # /baton:pass com o cache já vencido: não manda nada ao modelo (reprocessaria todo
-      # o contexto sem desconto). Usa o resumo automático (ou gera por fora) e abre
-      # uma conversa nova com o comando de carregar. A sessão antiga fica como está.
+      # o contexto sem desconto). Usa o resumo automático (ou gera por fora) e responde
+      # com o comando de carregar, para colar numa conversa nova. A sessão fica como está.
       case "$(jq -r '.prompt // empty' <<<"$input")" in "/$PLUGIN:pass"*) ;; *) exit 0 ;; esac
-      # Só onde dá para abrir uma conversa nova: app desktop e extensão do VS Code.
-      # Fora deles (CLI no terminal), o /baton:pass roda no próprio chat.
-      case "${CLAUDE_CODE_ENTRYPOINT:-}" in claude-desktop|claude-vscode) ;; *) exit 0 ;; esac
       tr=$(jq -r '.transcript_path // empty' <<<"$input"); cwd=$(jq -r '.cwd' <<<"$input")
       # Ociosidade = tempo desde a última resposta do assistente (o mtime do transcript
       # já foi atualizado pelo próprio prompt quando o hook roda).
@@ -67,7 +64,9 @@ case "${1:-}" in
       [ -n "$last" ] && [ $(( $(date +%s) - last )) -ge $((TTL - LEAD)) ] || exit 0
       pdir=$(project_dir "$cwd"); mkdir -p "$pdir"
       out=$(ls -t "$pdir"/*-"${sid:0:8}".md 2>/dev/null | head -1)
-      if [ -z "$out" ] || [ ! "$out" -nt "$tr" ]; then
+      # Reaproveita o resumo se ele é posterior à última resposta (o prompt bloqueado
+      # também mexe no transcript, então o mtime dele não serve).
+      if [ -z "$out" ] || [ "$(date -r "$out" +%s)" -lt "$last" ]; then
         out="$pdir/$(date +%Y%m%d-%H%M)-${sid:0:8}.md"
         summarize "$tr" "$cwd" "$sid" "$out"
         [ -s "$out" ] || { rm -f "$out"; exit 0; }   # falhou: segue o /baton:pass normal
@@ -76,15 +75,8 @@ case "${1:-}" in
       ln -sf "$out" "$DIR/latest.md"
       cmd="/$PLUGIN:load $(basename "$out" .md)"
       printf '%s' "$cmd" | pbcopy 2>/dev/null
-      uri() { jq -rn --arg v "$1" '$v|@uri'; }
-      if [ "$CLAUDE_CODE_ENTRYPOINT" = claude-vscode ]; then
-        link="vscode://anthropic.claude-code/open?prompt=$(uri "$cmd")"
-      else
-        link="claude://code/new?q=$(uri "$cmd")&folder=$(uri "$cwd")"
-      fi
-      ${BATON_OPEN:-open} "$link" >/dev/null 2>&1
       # O comando fica sozinho numa linha para copiar fácil (clique triplo seleciona só ele).
-      msg=$(printf 'Cache vencido: o /%s:pass não foi enviado ao modelo.\n\nPara continuar numa conversa nova, cole:\n\n%s\n\n(já copiado; uma conversa nova foi aberta com ele)\nResumo: %s\n' "$PLUGIN" "$cmd" "$out")
+      msg=$(printf 'Cache vencido: o /%s:pass não foi enviado ao modelo.\n\nPara continuar numa conversa nova, cole:\n\n%s\n\n(já copiado)\nResumo: %s\n' "$PLUGIN" "$cmd" "$out")
       jq -n --arg r "$msg" '{decision: "block", reason: $r}'
       exit 0
     fi
