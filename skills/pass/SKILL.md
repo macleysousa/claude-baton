@@ -2,6 +2,7 @@
 name: pass
 description: Gera agora o resumo de passagem de bastão desta sessão e mostra o comando para carregá-lo numa sessão nova. Use quando o usuário pedir para passar o bastão, fazer handoff ou salvar o contexto para continuar em outra sessão.
 argument-hint: "[observações para incluir no resumo]"
+allowed-tools: Bash(bash *baton.sh*)
 ---
 
 # Passar o bastão
@@ -25,10 +26,12 @@ Comece com `# Resumo de passagem de bastão`. Se o usuário passou observações
 ($ARGUMENTS), inclua-as no resumo.
 
 Salve com o script do plugin, que fica em `../../scripts/baton.sh` a partir do
-diretório base desta skill. Rode na pasta do projeto, passando o resumo pelo stdin:
+diretório base desta skill. Rode na pasta do projeto, passando o resumo pelo stdin.
+Use o caminho absoluto **sem aspas** e exatamente neste formato, que já está
+liberado para esta skill (não grave o resumo em arquivo antes):
 
 ```bash
-bash "<diretório base desta skill>/../../scripts/baton.sh" save "$PWD" <<'BATON_EOF'
+bash <diretório base desta skill>/../../scripts/baton.sh save <<'BATON_EOF'
 <resumo>
 BATON_EOF
 ```

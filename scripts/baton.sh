@@ -4,8 +4,8 @@
 #   arm     (Stop)              → agenda o disparo
 #   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
 #   fire <sid>                  → espera, confere se continua ociosa e gera o resumo
-#   save <cwd>      (skill pass) → salva o resumo lido do stdin
-#   load <cwd> [id] (skill load) → imprime o resumo do id/caminho; sem id, lista os últimos
+#   save      (skill pass) → salva o resumo lido do stdin (projeto = pasta atual)
+#   load [id] (skill load) → imprime o resumo do id/caminho; sem id, lista os últimos
 set -u
 [ -n "${BATON_CHILD:-}" ] && exit 0   # o próprio `claude -p` do resumo não rearma
 
@@ -68,7 +68,7 @@ case "${1:-}" in
     ;;
 
   save)
-    pdir=$(project_dir "$2"); mkdir -p "$pdir"
+    pdir=$(project_dir "$PWD"); mkdir -p "$pdir"
     out="$pdir/$(date +%Y%m%d-%H%M%S)-manual.md"
     cat > "$out"
     [ -s "$out" ] || { rm -f "$out"; echo "Resumo vazio; nada salvo." >&2; exit 1; }
@@ -78,7 +78,7 @@ case "${1:-}" in
     ;;
 
   load)
-    pdir=$(project_dir "$2"); ref="${3:-}"
+    pdir=$(project_dir "$PWD"); ref="${2:-}"
     if [ -z "$ref" ]; then   # sem id: lista os últimos resumos, do mais recente
       home=$(slug "$HOME")-; here=$(basename "$pdir")
       ls -t "$DIR"/projects/*/*.md 2>/dev/null | head -"${BATON_LIST:-10}" | while read -r f; do

@@ -2,17 +2,19 @@
 name: load
 description: Carrega um resumo de passagem de bastão para continuar o trabalho de uma sessão anterior. Sem argumento, lista os últimos resumos para o usuário escolher. Use quando o usuário pedir para pegar o bastão, carregar um resumo ou continuar de onde outra sessão parou.
 argument-hint: "[id ou caminho do resumo]"
+allowed-tools: Bash(bash *baton.sh*)
 ---
 
 # Carregar o bastão
 
 O script do plugin fica em `../../scripts/baton.sh` a partir do diretório base
-desta skill. Rode-o na pasta do projeto.
+desta skill. Rode-o na pasta do projeto, com o caminho absoluto **sem aspas** e
+no formato abaixo, que já está liberado para esta skill.
 
 ## Com argumento ($ARGUMENTS)
 
 ```bash
-bash "<diretório base desta skill>/../../scripts/baton.sh" load "$PWD" "$ARGUMENTS"
+bash <diretório base desta skill>/../../scripts/baton.sh load $ARGUMENTS
 ```
 
 O argumento é o id do resumo (ex.: `20261128-105632-manual`) ou um caminho.
@@ -24,7 +26,7 @@ encontrou, mostre a lista (passo abaixo).
 ## Sem argumento
 
 ```bash
-bash "<diretório base desta skill>/../../scripts/baton.sh" load "$PWD"
+bash <diretório base desta skill>/../../scripts/baton.sh load
 ```
 
 O script lista os últimos resumos, do mais recente, um por linha, separados por
