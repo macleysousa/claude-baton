@@ -83,8 +83,9 @@ case "${1:-}" in
         link="claude://code/new?q=$(uri "$cmd")&folder=$(uri "$cwd")"
       fi
       ${BATON_OPEN:-open} "$link" >/dev/null 2>&1
-      jq -n --arg r "Cache vencido: esta conversa não foi usada. Abri uma conversa nova com $cmd (também copiado). Resumo: $out" \
-        '{decision: "block", reason: $r}'
+      # O comando fica sozinho numa linha para copiar fácil (clique triplo seleciona só ele).
+      msg=$(printf 'Cache vencido: o /%s:pass não foi enviado ao modelo.\n\nPara continuar numa conversa nova, cole:\n\n%s\n\n(já copiado; uma conversa nova foi aberta com ele)\nResumo: %s\n' "$PLUGIN" "$cmd" "$out")
+      jq -n --arg r "$msg" '{decision: "block", reason: $r}'
       exit 0
     fi
     jq -c '{transcript: .transcript_path, cwd: .cwd}' <<<"$input" > "$DIR/state/$sid"
