@@ -1,4 +1,4 @@
-# claude-baton
+# baton
 
 Plugin do Claude Code que gera um **resumo de passagem de bastão** da sessão
 ~1 minuto antes do cache de prompt expirar por inatividade.
@@ -35,14 +35,14 @@ arquivos e comandos relevantes, problemas em aberto e próximo passo.
 
 ```bash
 claude plugin marketplace add macleysousa/claude-baton
-claude plugin install claude-baton@claude-baton-local
+claude plugin install baton@baton-local
 ```
 
 Para testar a partir de um clone local:
 
 ```bash
 claude plugin marketplace add /caminho/para/claude-baton
-claude plugin install claude-baton@claude-baton-local
+claude plugin install baton@baton-local
 ```
 
 Requisitos: macOS ou Linux, `bash`, `jq` e o CLI `claude` no `PATH`.
@@ -56,8 +56,8 @@ O resumo já entra no contexto; basta pedir para continuar.
 
 | Skill | O que faz |
 |---|---|
-| `/claude-baton:pass [observações]` | Gera **agora** o resumo desta sessão (escrito pelo próprio Claude, com o contexto completo) e o deixa pendente para a próxima sessão nova do projeto |
-| `/claude-baton:load [arquivo]` | Carrega o resumo pendente do projeto ou, se não houver, o mais recente. Com um caminho, carrega aquele arquivo |
+| `/baton:pass [observações]` | Gera **agora** o resumo desta sessão (escrito pelo próprio Claude, com o contexto completo) e o deixa pendente para a próxima sessão nova do projeto |
+| `/baton:load [arquivo]` | Carrega o resumo pendente do projeto ou, se não houver, o mais recente. Com um caminho, carrega aquele arquivo |
 
 Use `pass` quando quiser trocar de sessão sem esperar o cache expirar, e `load`
 numa sessão retomada, com `BATON_INJECT=0` ou para trazer um resumo antigo.

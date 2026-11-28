@@ -1,5 +1,5 @@
 #!/bin/bash
-# claude-baton: gera um resumo de passagem de bastão LEAD segundos antes do cache
+# baton: gera um resumo de passagem de bastão LEAD segundos antes do cache
 # de prompt expirar por inatividade (TTL contado a partir do fim do último turno).
 #   arm     (Stop)              → agenda o disparo
 #   disarm  (UserPromptSubmit)  → cancela; a sessão voltou a ser usada
@@ -60,7 +60,7 @@ case "${1:-}" in
     if [ -s "$out" ]; then
       ln -sf "$out" "$DIR/latest.md"
       ln -sf "$out" "$pdir/pending.md"   # consumido pela próxima sessão nova do projeto
-      osascript -e "display notification \"Resumo pronto: $(basename "$out")\" with title \"claude-baton\"" 2>/dev/null
+      osascript -e "display notification \"Resumo pronto: $(basename "$out")\" with title \"baton\"" 2>/dev/null
     else
       rm -f "$out"
     fi

@@ -32,5 +32,5 @@ BATON_EOF
 
 O script imprime o caminho do arquivo salvo. Responda ao usuário em uma ou duas
 frases: onde o resumo ficou e que a próxima sessão nova aberta nesta pasta vai
-recebê-lo automaticamente (ou que ele pode usar a skill `load` do claude-baton).
+recebê-lo automaticamente (ou que ele pode usar a skill `load` do baton).
 Não repita o resumo inteiro na resposta.
