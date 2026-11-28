@@ -101,8 +101,8 @@ o padrão de 3600, o resumo sairia tarde demais.
 ```
 .claude-plugin/plugin.json       manifesto do plugin
 .claude-plugin/marketplace.json  marketplace local para instalação
-hooks/hooks.json                 liga Stop / UserPromptSubmit ao script
-scripts/baton.sh                 agenda, cancela e gera o resumo
+hooks/hooks.json                 liga Stop / UserPromptSubmit / SessionStart ao script
+scripts/baton.sh                 agenda, cancela, gera e injeta o resumo
 ```
 
 ## Licença
