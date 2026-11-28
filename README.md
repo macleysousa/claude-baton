@@ -110,7 +110,10 @@ o padrão de 3600, o resumo sairia tarde demais.
   última requisição à API, mas não idêntico.
 - O resumo do modo `transcript` usa só o texto das mensagens; saídas de
   ferramentas ficam de fora.
-- A notificação usa `osascript` e só aparece no macOS.
+- A notificação só aparece no macOS. O comando `/baton:load <id>` também é
+  copiado para a área de transferência. Sem o `terminal-notifier`, clicar na
+  notificação abre o Editor de Scripts (limitação do `osascript`). Para o
+  clique abrir o Claude, instale-o: `brew install terminal-notifier`.
 
 ## Estrutura
 

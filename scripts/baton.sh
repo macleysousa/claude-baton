@@ -61,7 +61,14 @@ case "${1:-}" in
     if [ -s "$out" ]; then
       log "gerado $sid $out"
       ln -sf "$out" "$DIR/latest.md"
-      osascript -e "display notification \"Para carregar: /baton:load $(basename "$out" .md)\" with title \"baton: resumo pronto\"" 2>/dev/null
+      cmd="/baton:load $(basename "$out" .md)"
+      printf '%s' "$cmd" | pbcopy 2>/dev/null
+      # Notificação do osascript abre o Editor de Scripts ao clicar; terminal-notifier abre o Claude.
+      if command -v terminal-notifier >/dev/null; then
+        terminal-notifier -title "baton: resumo pronto" -message "Copiado: $cmd" -activate com.anthropic.claudefordesktop >/dev/null 2>&1
+      else
+        osascript -e "display notification \"Copiado: $cmd\" with title \"baton: resumo pronto\"" 2>/dev/null
+      fi
     else
       rm -f "$out"
     fi
