@@ -44,6 +44,16 @@ claude plugin marketplace add /caminho/para/claude-baton
 claude plugin install baton@baton-local
 ```
 
+## Atualização
+
+```bash
+claude plugin marketplace update baton-local
+claude plugin update baton@baton-local
+```
+
+Depois, reinicie o Claude Code (ou recarregue a janela da IDE) para aplicar.
+Sessões já abertas continuam com a versão anterior.
+
 Requisitos: macOS ou Linux, `bash`, `jq` e o CLI `claude` no `PATH`.
 
 ## Uso
