@@ -101,9 +101,14 @@ case "${1:-}" in
       cmd="/baton:load $(basename "$out" .md)"
       printf '%s' "$cmd" | pbcopy 2>/dev/null
       # Notificação do osascript abre o Editor de Scripts ao clicar; terminal-notifier abre o Claude.
+      # Título do chat: o renomeado pelo usuário vence o gerado; sem nenhum, o nome da pasta.
+      chat=$(jq -rs '([.[] | select(.type=="custom-title") | .customTitle] | last)
+        // ([.[] | select(.type=="ai-title") | .aiTitle] | last) // empty' "$tr" 2>/dev/null)
+      [ -n "$chat" ] || chat=$(basename "$cwd")
       tn=$(command -v terminal-notifier || ls /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier 2>/dev/null | head -1)
-      if [ -z "$tn" ] || ! "$tn" -title "baton: resumo pronto" -message "Copiado: $cmd" -activate com.anthropic.claudefordesktop >/dev/null 2>&1; then
-        osascript -e "display notification \"Copiado: $cmd\" with title \"baton: resumo pronto\"" 2>/dev/null
+      if [ -z "$tn" ] || ! "$tn" -title "baton: resumo pronto" -subtitle "$chat" -message "Copiado: $cmd" -activate com.anthropic.claudefordesktop >/dev/null 2>&1; then
+        # Textos via argv: o título pode ter aspas.
+        osascript -e 'on run a' -e 'display notification (item 1 of a) with title "baton: resumo pronto" subtitle (item 2 of a)' -e 'end run' "Copiado: $cmd" "$chat" 2>/dev/null
       fi
     else
       rm -f "$out"
